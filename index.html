@@ -1,0 +1,323 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ahsin Khan Scientific Calculator</title>
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    background:#090909;
+    font-family:Arial,sans-serif;
+    color:white;
+    padding:20px;
+}
+.calculator{
+    width:390px;
+    max-width:100%;
+    background:#171717;
+    padding:22px;
+    border:1px solid #3b1010;
+    border-radius:20px;
+    box-shadow:0 0 30px #8b000055;
+}
+h2{
+    text-align:center;
+    color:#ff3030;
+    margin-bottom:18px;
+    letter-spacing:2px;
+}
+.display{
+    background:#080808;
+    border:1px solid #8b2020;
+    border-radius:12px;
+    padding:15px;
+    margin-bottom:15px;
+    min-height:85px;
+    text-align:right;
+    overflow:hidden;
+}
+#expression{
+    color:#aaa;
+    min-height:22px;
+    font-size:14px;
+    overflow-wrap:anywhere;
+}
+#result{
+    color:#ff4545;
+    font-size:29px;
+    margin-top:8px;
+    overflow-wrap:anywhere;
+}
+.buttons{
+    display:grid;
+    grid-template-columns:repeat(5,1fr);
+    gap:9px;
+}
+button{
+    border:0;
+    border-radius:9px;
+    padding:14px 3px;
+    background:#292929;
+    color:white;
+    font-size:15px;
+    cursor:pointer;
+    transition:.2s;
+}
+button:hover{
+    background:#a51616;
+    transform:translateY(-2px);
+}
+.operator{background:#501616}
+.special{background:#292929;color:#ff6464}
+.equal{
+    background:#d71920;
+    color:white;
+    grid-column:span 2;
+}
+.equal:hover{background:#ff3030}
+.clear{background:#8e1111}
+.footer{
+    text-align:center;
+    color:#777;
+    font-size:12px;
+    margin-top:18px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="calculator">
+    <h2>Ahsin Khan SCIENTIFIC</h2>
+
+    <div class="display">
+        <div id="expression">Ready</div>
+        <div id="result">0</div>
+    </div>
+
+    <div class="buttons">
+        <button class="special" onclick="clearAll()">AC</button>
+        <button class="special" onclick="backspace()">DEL</button>
+        <button class="special" onclick="append('(')">(</button>
+        <button class="special" onclick="append(')')">)</button>
+        <button class="operator" onclick="append('/')">÷</button>
+
+        <button onclick="append('sin(')">sin</button>
+        <button onclick="append('cos(')">cos</button>
+        <button onclick="append('tan(')">tan</button>
+        <button onclick="append('sqrt(')">√</button>
+        <button class="operator" onclick="append('*')">×</button>
+
+        <button onclick="append('log(')">log</button>
+        <button onclick="append('ln(')">ln</button>
+        <button onclick="append('pi')">π</button>
+        <button onclick="append('e')">e</button>
+        <button class="operator" onclick="append('-')">−</button>
+
+        <button onclick="append('7')">7</button>
+        <button onclick="append('8')">8</button>
+        <button onclick="append('9')">9</button>
+        <button onclick="append('^')">xʸ</button>
+        <button class="operator" onclick="append('+')">+</button>
+
+        <button onclick="append('4')">4</button>
+        <button onclick="append('5')">5</button>
+        <button onclick="append('6')">6</button>
+        <button onclick="append('!')">n!</button>
+        <button onclick="append('%')">%</button>
+
+        <button onclick="append('1')">1</button>
+        <button onclick="append('2')">2</button>
+        <button onclick="append('3')">3</button>
+        <button onclick="append('.')">.</button>
+        <button class="special" onclick="toggleAngle()">DEG</button>
+
+        <button onclick="append('0')">0</button>
+        <button onclick="append('00')">00</button>
+        <button class="special" onclick="append('ans')">ANS</button>
+        <button class="equal" onclick="calculate()">=</button>
+    </div>
+
+    <div class="footer">Designed by Ahsin Khan</div>
+</div>
+
+<script>
+let expression = "";
+let answer = 0;
+let degrees = true;
+
+const resultBox = document.getElementById("result");
+const expressionBox = document.getElementById("expression");
+
+function append(value){
+    expression += value;
+    expressionBox.textContent = expression;
+}
+
+function clearAll(){
+    expression = "";
+    expressionBox.textContent = "Ready";
+    resultBox.textContent = "0";
+}
+
+function backspace(){
+    expression = expression.slice(0,-1);
+    expressionBox.textContent = expression || "Ready";
+}
+
+function toggleAngle(){
+    degrees = !degrees;
+    document.querySelector(".buttons button:last-child").textContent =
+        degrees ? "DEG" : "RAD";
+}
+
+function factorial(n){
+    if(!Number.isInteger(n) || n < 0 || n > 170)
+        throw Error("Invalid factorial");
+    let total = 1;
+    for(let i=2;i<=n;i++) total *= i;
+    return total;
+}
+
+function tokenize(input){
+    const tokens = [];
+    const regex = /\s*(\d+(?:\.\d*)?|\.\d+|[a-zA-Z]+|[()+\-*/^%!])\s*/gy;
+    let position = 0;
+
+    while(position < input.length){
+        regex.lastIndex = position;
+        const match = regex.exec(input);
+        if(!match) throw Error("Invalid expression");
+        tokens.push(match[1]);
+        position = regex.lastIndex;
+    }
+    return tokens;
+}
+
+function parse(input){
+    const tokens = tokenize(input);
+    let pos = 0;
+
+    function peek(){return tokens[pos]}
+    function take(){return tokens[pos++]}
+
+    function primary(){
+        let t = take();
+
+        if(t === undefined) throw Error("Incomplete expression");
+
+        if(t === "+") return primary();
+        if(t === "-") return -primary();
+
+        if(t === "("){
+            let v = addSub();
+            if(take() !== ")") throw Error("Missing )");
+            return v;
+        }
+
+        if(t === "pi") return Math.PI;
+        if(t === "e") return Math.E;
+        if(t === "ans") return answer;
+
+        if(["sin","cos","tan","sqrt","log","ln"].includes(t)){
+            if(take() !== "(") throw Error("Use parentheses");
+            let v = addSub();
+            if(take() !== ")") throw Error("Missing )");
+
+            if(t === "sin") return Math.sin(degrees ? v*Math.PI/180 : v);
+            if(t === "cos") return Math.cos(degrees ? v*Math.PI/180 : v);
+            if(t === "tan") return Math.tan(degrees ? v*Math.PI/180 : v);
+            if(t === "sqrt") return Math.sqrt(v);
+            if(t === "log") return Math.log10(v);
+            if(t === "ln") return Math.log(v);
+        }
+
+        if(/^\d/.test(t) || /^\.\d/.test(t)){
+            return Number(t);
+        }
+
+        throw Error("Invalid input");
+    }
+
+    function power(){
+        let v = primary();
+        if(peek() === "^"){
+            take();
+            v = Math.pow(v,power());
+        }
+        return v;
+    }
+
+    function postfix(){
+        let v = power();
+        while(peek() === "!" || peek() === "%"){
+            let op = take();
+            if(op === "!") v = factorial(v);
+            if(op === "%") v = v/100;
+        }
+        return v;
+    }
+
+    function multiply(){
+        let v = postfix();
+        while(peek() === "*" || peek() === "/" ){
+            let op = take();
+            let r = postfix();
+            v = op === "*" ? v*r : v/r;
+        }
+        return v;
+    }
+
+    function addSub(){
+        let v = multiply();
+        while(peek() === "+" || peek() === "-"){
+            let op = take();
+            let r = multiply();
+            v = op === "+" ? v+r : v-r;
+        }
+        return v;
+    }
+
+    const value = addSub();
+    if(pos !== tokens.length) throw Error("Invalid expression");
+    return value;
+}
+
+function calculate(){
+    try{
+        if(!expression.trim()) return;
+        const value = parse(expression);
+        if(!Number.isFinite(value)) throw Error("Math error");
+
+        answer = value;
+        resultBox.textContent = Number(value.toPrecision(12)).toString();
+        expressionBox.textContent = expression + " =";
+        expression = "";
+    }catch(error){
+        resultBox.textContent = "Error";
+        expressionBox.textContent = error.message;
+    }
+}
+
+document.addEventListener("keydown",function(e){
+    if("0123456789.+-*/()%^".includes(e.key)){
+        append(e.key);
+    }else if(e.key === "Enter"){
+        calculate();
+    }else if(e.key === "Backspace"){
+        backspace();
+    }else if(e.key === "Escape"){
+        clearAll();
+    }
+});
+</script>
+
+</body>
+</html>
